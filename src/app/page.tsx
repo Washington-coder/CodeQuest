@@ -1,8 +1,10 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { ArrowRight, Braces, Flame, LineChart, Sparkles, Terminal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { LandingHero } from "@/components/marketing/landing-hero";
+import { GoogleCallbackHandler } from "@/components/auth/google-callback-handler";
 
 const features = [
   {
@@ -34,6 +36,10 @@ const features = [
 export default function LandingPage() {
   return (
     <div className="relative overflow-hidden">
+      <Suspense fallback={null}>
+        <GoogleCallbackHandler />
+      </Suspense>
+
       <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-6">
         <div className="flex items-center gap-2">
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-accent text-primary-foreground shadow-lg shadow-primary/30">

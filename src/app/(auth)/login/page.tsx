@@ -29,8 +29,9 @@ export default function LoginPage() {
 
   async function handleGoogle() {
     setLoading("google");
+    // loginWithGoogle redireciona o navegador para o Google; a navegação
+    // seguinte acontece na volta, quando a home recebe o ?token=.
     await loginWithGoogle();
-    router.push(hasCompletedOnboarding() ? "/practice" : "/onboarding");
   }
 
   return (
