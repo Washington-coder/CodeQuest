@@ -5,6 +5,13 @@
 import axios from "axios";
 import { clearToken, getToken } from "./auth-token";
 
+declare module "axios" {
+  export interface AxiosRequestConfig {
+    /** false: a própria tela trata o 401, sem ir para o login. */
+    redirectOnUnauthorized?: boolean;
+  }
+}
+
 export const apiClient = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL ?? "/api",
   headers: { "Content-Type": "application/json" },
@@ -17,15 +24,12 @@ apiClient.interceptors.request.use((config) => {
   return config;
 });
 
-const LOGIN_URL = "/auth/login";
-
-// Token ausente ou expirado: volta para o login. No próprio login, o 401
-// significa credenciais erradas e quem trata é a tela.
+// Token ausente ou expirado: volta para o login
 apiClient.interceptors.response.use(undefined, (error: unknown) => {
   if (
     getErrorStatus(error) === 401 &&
     axios.isAxiosError(error) &&
-    error.config?.url !== LOGIN_URL
+    error.config?.redirectOnUnauthorized !== false
   ) {
     clearToken();
     window.location.assign("/login");

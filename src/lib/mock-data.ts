@@ -5,7 +5,6 @@
 
 import type {
   AnsweredQuestion,
-  DailyPerformance,
   Question,
   Quiz,
   QuizHistoryEntry,
@@ -280,16 +279,6 @@ export const answeredHistory: AnsweredQuestion[] = [
   buildAnswered("q-1", "a", true, "2025-02-21T11:00:00.000Z", "free-random"),
   buildAnswered("q-2", "b", true, "2025-02-21T11:05:00.000Z", "quiz", "quiz-2"),
   buildAnswered("q-3", "a", false, "2025-02-22T16:45:00.000Z", "free-random"),
-];
-
-export const dailyPerformance: DailyPerformance[] = [
-  { date: "2025-02-16", correct: 1, incorrect: 1 },
-  { date: "2025-02-17", correct: 2, incorrect: 1 },
-  { date: "2025-02-18", correct: 2, incorrect: 0 },
-  { date: "2025-02-19", correct: 1, incorrect: 1 },
-  { date: "2025-02-20", correct: 1, incorrect: 0 },
-  { date: "2025-02-21", correct: 2, incorrect: 0 },
-  { date: "2025-02-22", correct: 0, incorrect: 1 },
 ];
 
 export function getQuizHistory(): QuizHistoryEntry[] {

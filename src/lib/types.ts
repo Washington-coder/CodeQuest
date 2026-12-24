@@ -77,6 +77,11 @@ export interface AnsweredQuestion {
   quizId?: string;
 }
 
+/** Resposta do modo livre, vinda da API. */
+export type PracticeAnswer = Omit<AnsweredQuestion, "question"> & {
+  question: PracticeQuestion;
+};
+
 export interface QuizHistoryEntry {
   quiz: Quiz;
   answers: AnsweredQuestion[];

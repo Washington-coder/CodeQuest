@@ -6,7 +6,7 @@ Referência do frontend (Next.js 16 App Router, React 19, TypeScript, Zod 4, axi
 
 ## Estado atual
 
-**Login (e-mail e Google), cadastro, preferências e perguntas do modo livre usam a API.** Quizzes, histórico, relatório e usuários ainda usam os mocks de `src/lib/mock-data.ts`, porque a API não tem esses endpoints.
+**Login (e-mail e Google), cadastro, preferências, perguntas e respostas do modo livre usam a API.** No histórico, os gráficos e as respostas individuais são reais; a seção de quizzes é mock. Quizzes, relatório e usuários ainda usam os mocks de `src/lib/mock-data.ts`, porque a API não tem esses endpoints.
 
 O frontend não tem banco de dados. A persistência local se resume a duas chaves do `localStorage`:
 
@@ -17,34 +17,37 @@ O frontend não tem banco de dados. A persistência local se resume a duas chave
 
 ## Arquivos da camada de dados
 
-| Arquivo                 | Papel                                                                                               |
-| ----------------------- | --------------------------------------------------------------------------------------------------- |
-| `src/lib/api.ts`        | funções que a UI chama; ponto único para trocar mock por API                                        |
-| `src/lib/http.ts`       | `apiClient` (axios): timeout de 10 s, header `Authorization`, 401 volta ao login; `getErrorMessage` |
-| `src/lib/auth-token.ts` | `saveToken`, `getToken`, `clearToken`                                                               |
-| `src/lib/schemas.ts`    | schemas Zod                                                                                         |
-| `src/lib/types.ts`      | tipos de domínio                                                                                    |
-| `src/lib/mock-data.ts`  | dados simulados e opções do onboarding                                                              |
+| Arquivo                        | Papel                                                                                                                                            |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `src/lib/api.ts`               | funções que a UI chama; ponto único para trocar mock por API                                                                                     |
+| `src/lib/http.ts`              | `apiClient` (axios): timeout de 10 s, header `Authorization`, 401 volta ao login (exceto com `redirectOnUnauthorized: false`); `getErrorMessage` |
+| `src/lib/auth-token.ts`        | `saveToken`, `getToken`, `clearToken`                                                                                                            |
+| `src/lib/schemas.ts`           | schemas Zod                                                                                                                                      |
+| `src/lib/types.ts`             | tipos de domínio                                                                                                                                 |
+| `src/lib/mock-data.ts`         | dados simulados e opções do onboarding                                                                                                           |
+| `src/lib/daily-performance.ts` | acertos e erros dos últimos 7 dias, calculados no navegador                                                                                      |
+| `src/lib/categories.ts`        | nome exibido e chave de comparação de cada linguagem                                                                                             |
 
 ## Funções de `src/lib/api.ts`
 
-| Função                                     | Hoje                                           | Endpoint na API                   | Usada em                                   |
-| ------------------------------------------ | ---------------------------------------------- | --------------------------------- | ------------------------------------------ |
-| `loginWithEmail(email, password)`          | **real**; salva o token                        | `POST /auth/login`                | `/login`                                   |
-| `registerWithEmail(name, email, password)` | **real**; cadastra e faz login                 | `POST /users`, `POST /auth/login` | `/register`                                |
-| `loginWithGoogle()`                        | **real**                                       | `GET /auth/google/callback`       | `/login`, `/register`                      |
-| `hasCompletedOnboarding()`                 | `localStorage`                                 | não existe                        | login, callback, `OnboardingGuard` e fluxo |
-| `savePreferences(preferences)`             | **real**; marca o onboarding no `localStorage` | `PUT /users/me/preferences`       | `OnboardingFlow`                           |
-| `getRandomQuestion({ difficulty? })`       | **real**                                       | `GET /questions/random`           | `FreeRandomPanel`                          |
-| `discardCurrentQuestion(difficulty?)`      | memória                                        | nenhum                            | `FreeRandomPanel`                          |
-| `getQuestionsByIds(ids)`                   | mock                                           | não existe                        | `/quizzes/[id]`                            |
-| `createQuiz(input)`                        | mock                                           | não existe                        | `QuizForm`                                 |
-| `listQuizzes()`                            | mock                                           | não existe                        | `/practice`, `/quizzes/[id]`               |
-| `getDailyPerformance()`                    | mock                                           | não existe                        | `/history`                                 |
-| `getAnsweredHistory()`                     | mock                                           | não existe                        | `/history`, `/report`                      |
-| `getQuizHistoryEntries()`                  | mock                                           | não existe                        | `/history`, `/report`                      |
-| `getTeamMembers()`                         | mock                                           | não existe                        | `/users`                                   |
-| `getCurrentUser()`                         | mock                                           | não existe                        | ninguém; a `Navbar` importa o mock direto  |
+| Função                                     | Hoje                                           | Endpoint na API                              | Usada em                                   |
+| ------------------------------------------ | ---------------------------------------------- | -------------------------------------------- | ------------------------------------------ |
+| `loginWithEmail(email, password)`          | **real**; salva o token                        | `POST /auth/login`                           | `/login`                                   |
+| `registerWithEmail(name, email, password)` | **real**; cadastra e faz login                 | `POST /users`, `POST /auth/login`            | `/register`                                |
+| `loginWithGoogle()`                        | **real**                                       | `GET /auth/google/callback`                  | `/login`, `/register`                      |
+| `hasCompletedOnboarding()`                 | `localStorage`                                 | não existe                                   | login, callback, `OnboardingGuard` e fluxo |
+| `savePreferences(preferences)`             | **real**; marca o onboarding no `localStorage` | `PUT /users/me/preferences`                  | `OnboardingFlow`                           |
+| `getRandomQuestion({ difficulty? })`       | **real**                                       | `GET /questions/random`                      | `FreeRandomPanel`                          |
+| `discardCurrentQuestion(difficulty?)`      | memória                                        | nenhum                                       | `FreeRandomPanel`                          |
+| `recordAnswer(questionId, optionId)`       | **real**                                       | `POST /questions/:id/answers`                | `FreeRandomPanel`                          |
+| `getPracticeAnswers()`                     | **real**                                       | `GET /users/me/answers`                      | `HistoryView`                              |
+| `getQuestionsByIds(ids)`                   | mock                                           | não existe                                   | `/quizzes/[id]`                            |
+| `createQuiz(input)`                        | mock                                           | não existe                                   | `QuizForm`                                 |
+| `listQuizzes()`                            | mock                                           | não existe                                   | `/practice`, `/quizzes/[id]`               |
+| `getAnsweredHistory()`                     | mock                                           | não usado: `GET /users/me/answers` já existe | `/report`                                  |
+| `getQuizHistoryEntries()`                  | mock                                           | não existe                                   | `/history`, `/report`                      |
+| `getTeamMembers()`                         | mock                                           | não existe                                   | `/users`                                   |
+| `getCurrentUser()`                         | mock                                           | não existe                                   | ninguém; a `Navbar` importa o mock direto  |
 
 ## Perguntas do modo livre
 
@@ -55,6 +58,15 @@ A API marca como vista toda pergunta que entrega e só chama a LLM quando não h
 - Login e mudança de preferências limpam as perguntas guardadas. Recarregar a página também.
 - O `PageTransition` remonta a tela a cada navegação, então esse estado não pode ficar no componente.
 - 404 significa usuário sem preferências: a flag do onboarding é apagada e a tela vai para `/onboarding`.
+
+## Respostas e histórico
+
+- `QuestionCard` chama `onFirstAnswer` só na primeira confirmação; "Tentar novamente" não grava. A API também ignora novas respostas à mesma pergunta.
+- O modo quiz não grava: as perguntas dele são mocks e não existem na API.
+- Se a gravação falha, o card mostra um aviso com "Salvar de novo". Um 401 aqui não leva ao login, para não esconder a explicação.
+- `HistoryView` busca as respostas no cliente, porque o token fica no `localStorage`, e busca de novo a cada visita à tela. Enquanto a busca não termina, mostra a última lista carregada (`getLastPracticeAnswers`, em memória, apagada no login e a cada resposta gravada).
+- O gráfico cobre os últimos 7 dias no fuso do navegador. A taxa de acerto geral usa todo o histórico.
+- A API guarda a linguagem como a LLM escreveu (`javascript`, `JavaScript`). Compare com `getCategoryKey` e exiba com `getCategoryLabel`.
 
 ## Login com Google
 
@@ -140,6 +152,11 @@ interface AnsweredQuestion {
   quizId?: string;
 }
 
+// Resposta do modo livre, vinda da API
+type PracticeAnswer = Omit<AnsweredQuestion, "question"> & {
+  question: PracticeQuestion;
+};
+
 interface QuizHistoryEntry {
   quiz: Quiz;
   answers: AnsweredQuestion[];
@@ -197,7 +214,11 @@ A API devolve um formato diferente. `toPracticeQuestion`, em `src/lib/api.ts`, c
 | `topic: string`                  | não existe                    | descartado                         |
 | não existe                       | `type`                        | sempre `"multiple-choice"`         |
 
-`PracticeQuestion` é `Question` com `category: string`. O onboarding oferece Java, Go, Rust, C# e PHP, que não existem em `QuestionCategory`; o histórico terá de lidar com isso quando passar a usar a API.
+`PracticeQuestion` é `Question` com `category: string`. O onboarding oferece Java, Go, Rust, C# e PHP, que não existem em `QuestionCategory`.
+
+### Resposta
+
+`getPracticeAnswers` converte cada item de `GET /users/me/answers` para `PracticeAnswer`: `selectedIndex` vira `selectedOptionId` (`"0"` a `"3"`), `question` passa por `toPracticeQuestion` e `mode` é sempre `"free-random"`.
 
 ### Usuário
 
@@ -218,18 +239,19 @@ A API responde `{ message: string }` na maioria dos casos. As telas traduzem os 
 | Status       | Situação                                                               |
 | ------------ | ---------------------------------------------------------------------- |
 | 400          | validação; `message` diz o campo e a regra, em inglês                  |
-| 401          | token ausente ou expirado (padrão de 15 min), ou credenciais inválidas |
+| 401          | token ausente ou expirado (padrão de 7 dias), ou credenciais inválidas |
 | 404          | em `/questions/random`: usuário sem preferências, enviar ao onboarding |
 | 409          | e-mail já cadastrado                                                   |
 | 429, 502–504 | falha ou limite na geração da questão; oferecer nova tentativa         |
 
 ## Pendências para integrar com a API
 
-1. **Rever a autenticação em Server Components.** `/history`, `/report`, `/users`, `/quizzes/[id]` e a lista de quizzes em `/practice` buscam dados no servidor, onde `getToken()` retorna `null`. Será preciso usar cookie ou mover a busca para o cliente.
+1. **Rever a autenticação em Server Components.** `/report`, `/users`, `/quizzes/[id]`, a seção de quizzes em `/history` e a lista de quizzes em `/practice` buscam dados no servidor, onde `getToken()` retorna `null`. Será preciso usar cookie ou mover a busca para o cliente.
 2. **Proteger as rotas por token.** `OnboardingGuard` verifica só a flag do onboarding. Sem login, as telas com mock abrem; a prática só vai ao login depois do 401 da API.
 3. **Ler as preferências da API.** A flag do onboarding é do navegador, não do usuário. Em um navegador novo, quem já tem preferências refaz o onboarding, porque a API não tem rota de leitura.
 4. **Implementar o "Sair".** O item da `Navbar` não tem ação, e a `Navbar` mostra o usuário do mock.
-5. **Renovar o token.** Ele expira em 15 min por padrão e não há refresh: o usuário precisa entrar de novo.
+5. **Renovar o token.** Ele expira em 7 dias por padrão e não há refresh: o usuário precisa entrar de novo.
 6. **Tratar erros na criação de quiz.** `QuizForm` não tem `catch`.
 7. **Persistir quizzes.** `createQuiz` não grava o resultado, então o redirecionamento para `/quizzes/<id>` termina em 404.
-8. **Persistir respostas.** `QuestionCard` guarda a resposta só em estado local, e a API ainda não tem tabela nem rota para isso.
+8. **Ligar o relatório à API.** `/report` ainda usa `getAnsweredHistory` (mock); as respostas reais já vêm de `getPracticeAnswers`.
+9. **Gravar respostas do modo quiz.** Depende de os quizzes existirem na API.

@@ -1,14 +1,13 @@
 // Camada de acesso a dados do CodeQuest.
 //
-// Autenticação, preferências e perguntas do modo livre usam a API (src/lib/http.ts).
-// Quizzes, histórico e usuários ainda são mockados (src/lib/mock-data.ts), porque
+// Autenticação, preferências, perguntas e respostas do modo livre usam a API
+// (src/lib/http.ts). Quizzes, relatório e usuários ainda são mockados (src/lib/mock-data.ts), porque
 // a API não tem esses endpoints. Quando existirem, basta trocar a implementação
 // de cada função mantendo os parâmetros e tipos de retorno.
 
 import {
   answeredHistory,
   currentUser,
-  dailyPerformance,
   getQuizHistory,
   questions,
   quizzes,
@@ -17,6 +16,7 @@ import {
 import type {
   Difficulty,
   OnboardingPreferences,
+  PracticeAnswer,
   PracticeQuestion,
   Question,
   QuestionMode,
@@ -40,12 +40,15 @@ interface LoginResponse {
 }
 
 export async function loginWithEmail(email: string, password: string) {
-  const { data } = await apiClient.post<LoginResponse>("/auth/login", {
-    email,
-    password,
-  });
+  const { data } = await apiClient.post<LoginResponse>(
+    "/auth/login",
+    { email, password },
+    { redirectOnUnauthorized: false }, // aqui o 401 é senha errada
+  );
   saveToken(data.token);
-  currentQuestions.clear(); // podem ser de outro usuário
+  // Podem ser de outro usuário
+  currentQuestions.clear();
+  lastPracticeAnswers = null;
   return data;
 }
 
@@ -189,6 +192,53 @@ export function discardCurrentQuestion(difficulty?: Difficulty) {
   currentQuestions.delete(difficulty ?? "all");
 }
 
+/**
+ * Grava a resposta no histórico. A API guarda só a primeira de cada pergunta
+ * e decide se está correta.
+ */
+export async function recordAnswer(questionId: string, optionId: string) {
+  await apiClient.post(
+    `/questions/${questionId}/answers`,
+    { selectedIndex: Number(optionId) },
+    // Ir para o login agora esconderia a explicação que o usuário acabou de abrir
+    { redirectOnUnauthorized: false },
+  );
+  lastPracticeAnswers = null; // ficou desatualizada
+}
+
+interface AnswerResponse {
+  id: string;
+  selectedIndex: number;
+  isCorrect: boolean;
+  answeredAt: string;
+  question: QuestionResponse;
+}
+
+let lastPracticeAnswers: PracticeAnswer[] | null = null;
+
+/**
+ * Última lista carregada, para o histórico não voltar ao esqueleto quando o
+ * PageTransition remonta a tela.
+ */
+export function getLastPracticeAnswers() {
+  return lastPracticeAnswers;
+}
+
+/** Respostas do modo livre, da mais recente para a mais antiga. */
+export async function getPracticeAnswers(): Promise<PracticeAnswer[]> {
+  const { data } = await apiClient.get<AnswerResponse[]>("/users/me/answers");
+  lastPracticeAnswers = data.map((answer) => ({
+    id: answer.id,
+    questionId: answer.question.id,
+    question: toPracticeQuestion(answer.question),
+    selectedOptionId: String(answer.selectedIndex),
+    isCorrect: answer.isCorrect,
+    answeredAt: answer.answeredAt,
+    mode: "free-random",
+  }));
+  return lastPracticeAnswers;
+}
+
 export async function getQuestionsByIds(ids: string[]): Promise<Question[]> {
   return delay(
     ids.map((id) => questions.find((q) => q.id === id)!).filter(Boolean),
@@ -236,10 +286,7 @@ export async function listQuizzes(): Promise<Quiz[]> {
 
 // ---------- Histórico & Dashboard (RF-17 a RF-24) ----------
 
-export async function getDailyPerformance() {
-  return delay(dailyPerformance);
-}
-
+/** Mock, usado só pelo relatório. As respostas reais vêm de getPracticeAnswers. */
 export async function getAnsweredHistory() {
   return delay(answeredHistory);
 }

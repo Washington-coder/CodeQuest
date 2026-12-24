@@ -21,18 +21,8 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import type { AnsweredQuestion, QuestionCategory } from "@/lib/types";
-
-const categoryLabels: Record<QuestionCategory, string> = {
-  javascript: "JavaScript",
-  typescript: "TypeScript",
-  python: "Python",
-  react: "React",
-  node: "Node.js",
-  sql: "SQL",
-  algorithms: "Algoritmos",
-  css: "CSS",
-};
+import { getCategoryKey, getCategoryLabel } from "@/lib/categories";
+import type { PracticeAnswer } from "@/lib/types";
 
 type CorrectnessFilter = "all" | "correct" | "incorrect";
 
@@ -42,26 +32,29 @@ const correctnessLabels: Record<CorrectnessFilter, string> = {
   incorrect: "Apenas incorretas",
 };
 
-const categoryFilterLabels: Record<QuestionCategory | "all", string> = {
-  all: "Todas as categorias",
-  ...categoryLabels,
-};
-
-export function AnsweredList({ answers }: { answers: AnsweredQuestion[] }) {
+export function AnsweredList({ answers }: { answers: PracticeAnswer[] }) {
   const [correctness, setCorrectness] = useState<CorrectnessFilter>("all");
-  const [category, setCategory] = useState<QuestionCategory | "all">("all");
+  const [category, setCategory] = useState("all");
   const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
-  const [active, setActive] = useState<AnsweredQuestion | null>(null);
+  const [active, setActive] = useState<PracticeAnswer | null>(null);
 
-  const categories = useMemo(
-    () => Array.from(new Set(answers.map((a) => a.question.category))),
+  const categoryFilterLabels = useMemo<Record<string, string>>(
+    () => ({
+      all: "Todas as categorias",
+      ...Object.fromEntries(
+        answers.map(({ question }) => [
+          getCategoryKey(question.category),
+          getCategoryLabel(question.category),
+        ])
+      ),
+    }),
     [answers]
   );
 
   const filtered = answers.filter((a) => {
     if (correctness === "correct" && !a.isCorrect) return false;
     if (correctness === "incorrect" && a.isCorrect) return false;
-    if (category !== "all" && a.question.category !== category) return false;
+    if (category !== "all" && getCategoryKey(a.question.category) !== category) return false;
     if (dateRange?.from) {
       const answeredAt = new Date(a.answeredAt);
       const from = new Date(dateRange.from);
@@ -139,16 +132,15 @@ export function AnsweredList({ answers }: { answers: AnsweredQuestion[] }) {
           <Select
             items={categoryFilterLabels}
             value={category}
-            onValueChange={(v) => setCategory(v as QuestionCategory | "all")}
+            onValueChange={(v) => setCategory(v as string)}
           >
             <SelectTrigger className="w-56">
               <SelectValue placeholder="Categoria / linguagem" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">{categoryFilterLabels.all}</SelectItem>
-              {categories.map((c) => (
-                <SelectItem key={c} value={c}>
-                  {categoryLabels[c]}
+              {Object.entries(categoryFilterLabels).map(([value, label]) => (
+                <SelectItem key={value} value={value}>
+                  {label}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -176,7 +168,7 @@ export function AnsweredList({ answers }: { answers: AnsweredQuestion[] }) {
             )}
             <span className="flex-1 truncate">{answer.question.prompt}</span>
             <Badge variant="secondary" className="hidden rounded-full font-display text-[10px] uppercase tracking-wide sm:inline-flex">
-              {categoryLabels[answer.question.category]}
+              {getCategoryLabel(answer.question.category)}
             </Badge>
             <span className="hidden text-xs text-muted-foreground sm:inline">
               {new Date(answer.answeredAt).toLocaleDateString("pt-BR")}

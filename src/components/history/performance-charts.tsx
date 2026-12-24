@@ -28,12 +28,15 @@ function formatDay(date: string) {
 
 export function PerformanceCharts({
   daily,
+  total,
+  totalCorrect,
 }: {
   daily: DailyPerformance[];
+  /** De todo o histórico, não só dos dias do gráfico. */
+  total: number;
+  totalCorrect: number;
 }) {
-  const totalCorrect = daily.reduce((sum, d) => sum + d.correct, 0);
-  const totalIncorrect = daily.reduce((sum, d) => sum + d.incorrect, 0);
-  const total = totalCorrect + totalIncorrect;
+  const totalIncorrect = total - totalCorrect;
   const successRate = total ? Math.round((totalCorrect / total) * 100) : 0;
 
   const pieData = [

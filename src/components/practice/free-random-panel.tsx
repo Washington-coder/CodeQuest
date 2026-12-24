@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CircleAlert, RotateCcw } from "lucide-react";
+import { ErrorCard } from "@/components/shared/error-card";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -17,11 +17,18 @@ import {
   discardCurrentQuestion,
   getRandomQuestion,
   PreferencesNotFoundError,
+  recordAnswer,
 } from "@/lib/api";
-import { getErrorMessage } from "@/lib/http";
+import { getErrorMessage, getErrorStatus } from "@/lib/http";
 import type { Difficulty, PracticeQuestion } from "@/lib/types";
 
 type DifficultyFilter = Difficulty | "all";
+
+interface SaveFailure {
+  questionId: string;
+  optionId: string;
+  sessionExpired: boolean;
+}
 
 type LoadResult = { question: PracticeQuestion } | { error: string };
 
@@ -43,6 +50,7 @@ export function FreeRandomPanel() {
   const router = useRouter();
   const [difficulty, setDifficulty] = useState<DifficultyFilter>("all");
   const [results, setResults] = useState<Partial<Record<DifficultyFilter, LoadResult>>>({});
+  const [saveFailure, setSaveFailure] = useState<SaveFailure | null>(null);
 
   const current = results[difficulty];
   const question = current && "question" in current ? current.question : null;
@@ -67,6 +75,17 @@ export function FreeRandomPanel() {
   function loadAnother() {
     discardCurrentQuestion(apiDifficulty);
     setResults((prev) => ({ ...prev, [difficulty]: undefined }));
+  }
+
+  function saveAnswer(questionId: string, optionId: string) {
+    setSaveFailure(null);
+    recordAnswer(questionId, optionId).catch((error: unknown) =>
+      setSaveFailure({
+        questionId,
+        optionId,
+        sessionExpired: getErrorStatus(error) === 401,
+      }),
+    );
   }
 
   return (
@@ -97,16 +116,7 @@ export function FreeRandomPanel() {
       </div>
 
       {current && "error" in current ? (
-        <div
-          role="alert"
-          className="flex flex-col items-center gap-4 rounded-2xl border border-destructive/40 bg-destructive/10 p-8 text-center"
-        >
-          <CircleAlert className="h-6 w-6 text-destructive" />
-          <p className="text-sm">{current.error}</p>
-          <Button variant="outline" onClick={loadAnother} className="rounded-full">
-            <RotateCcw className="h-4 w-4" /> Tentar novamente
-          </Button>
-        </div>
+        <ErrorCard message={current.error} onRetry={loadAnother} />
       ) : !question ? (
         <div className="space-y-4 rounded-2xl border border-border/70 bg-card p-6 sm:p-8">
           <Skeleton className="h-5 w-32 rounded-full" />
@@ -123,7 +133,46 @@ export function FreeRandomPanel() {
           </div>
         </div>
       ) : (
-        <QuestionCard key={question.id} question={question} onNext={loadAnother} />
+        <QuestionCard
+          key={question.id}
+          question={question}
+          onFirstAnswer={(optionId) => saveAnswer(question.id, optionId)}
+          onNext={loadAnother}
+          notice={
+            saveFailure?.questionId === question.id && (
+              <SaveFailureNotice
+                sessionExpired={saveFailure.sessionExpired}
+                onRetry={() => saveAnswer(saveFailure.questionId, saveFailure.optionId)}
+              />
+            )
+          }
+        />
+      )}
+    </div>
+  );
+}
+
+function SaveFailureNotice({
+  sessionExpired,
+  onRetry,
+}: {
+  sessionExpired: boolean;
+  onRetry: () => void;
+}) {
+  return (
+    <div
+      role="alert"
+      className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning/40 bg-warning/10 px-4 py-3 text-sm"
+    >
+      {sessionExpired ? (
+        <p>Sua sessão expirou e esta resposta não entrou no histórico. Entre de novo para continuar.</p>
+      ) : (
+        <>
+          <p>Não foi possível salvar esta resposta no histórico.</p>
+          <Button variant="outline" className="rounded-full" onClick={onRetry}>
+            Salvar de novo
+          </Button>
+        </>
       )}
     </div>
   );

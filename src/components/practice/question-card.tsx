@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { CheckCircle2, ChevronLeft, ChevronRight, RotateCcw, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -12,22 +12,35 @@ import { DifficultyBadge } from "./difficulty-badge";
 
 export function QuestionCard({
   question,
+  onFirstAnswer,
   onPrevious,
   onNext,
+  notice,
 }: {
   question: PracticeQuestion;
+  /** Chamada só na primeira confirmação, com o id da opção; as novas tentativas não contam. */
+  onFirstAnswer?: (optionId: string) => void;
   /** Sem a função, o botão correspondente não aparece. */
   onPrevious?: () => void;
   /** Avança direto, sem confirmar a resposta marcada nem mostrar a correta. */
   onNext?: () => void;
+  /** Aviso exibido entre os botões e a explicação. */
+  notice?: ReactNode;
 }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState(false);
+  const [answered, setAnswered] = useState(false);
   const [openAnswer, setOpenAnswer] = useState("");
 
   const isCorrect = selected === question.correctOptionId;
   const hasAnswer =
     question.type === "multiple-choice" ? selected !== null : openAnswer.trim() !== "";
+
+  function handleConfirm() {
+    setConfirmed(true);
+    if (!answered && selected !== null) onFirstAnswer?.(selected);
+    setAnswered(true);
+  }
 
   function handleRetry() {
     setSelected(null);
@@ -106,7 +119,7 @@ export function QuestionCard({
         )}
         {!confirmed ? (
           <Button
-            onClick={() => setConfirmed(true)}
+            onClick={handleConfirm}
             disabled={!hasAnswer}
             className="rounded-full"
           >
@@ -130,6 +143,8 @@ export function QuestionCard({
           </Button>
         )}
       </div>
+
+      {notice}
 
       <AnimatePresence mode="wait">
         {confirmed && (
