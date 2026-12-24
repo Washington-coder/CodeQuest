@@ -36,6 +36,17 @@ const categoryLabels: Record<QuestionCategory, string> = {
 
 type CorrectnessFilter = "all" | "correct" | "incorrect";
 
+const correctnessLabels: Record<CorrectnessFilter, string> = {
+  all: "Todos os resultados",
+  correct: "Apenas corretas",
+  incorrect: "Apenas incorretas",
+};
+
+const categoryFilterLabels: Record<QuestionCategory | "all", string> = {
+  all: "Todas as categorias",
+  ...categoryLabels,
+};
+
 export function AnsweredList({ answers }: { answers: AnsweredQuestion[] }) {
   const [correctness, setCorrectness] = useState<CorrectnessFilter>("all");
   const [category, setCategory] = useState<QuestionCategory | "all">("all");
@@ -110,23 +121,31 @@ export function AnsweredList({ answers }: { answers: AnsweredQuestion[] }) {
             </PopoverContent>
           </Popover>
 
-          <Select value={correctness} onValueChange={(v) => setCorrectness(v as CorrectnessFilter)}>
-            <SelectTrigger className="w-40">
+          <Select
+            items={correctnessLabels}
+            value={correctness}
+            onValueChange={(v) => setCorrectness(v as CorrectnessFilter)}
+          >
+            <SelectTrigger className="w-56">
               <SelectValue placeholder="Resultado" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Todos os resultados</SelectItem>
-              <SelectItem value="correct">Apenas corretas</SelectItem>
-              <SelectItem value="incorrect">Apenas incorretas</SelectItem>
+              <SelectItem value="all">{correctnessLabels.all}</SelectItem>
+              <SelectItem value="correct">{correctnessLabels.correct}</SelectItem>
+              <SelectItem value="incorrect">{correctnessLabels.incorrect}</SelectItem>
             </SelectContent>
           </Select>
 
-          <Select value={category} onValueChange={(v) => setCategory(v as QuestionCategory | "all")}>
-            <SelectTrigger className="w-48">
+          <Select
+            items={categoryFilterLabels}
+            value={category}
+            onValueChange={(v) => setCategory(v as QuestionCategory | "all")}
+          >
+            <SelectTrigger className="w-56">
               <SelectValue placeholder="Categoria / linguagem" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">Todas as categorias</SelectItem>
+              <SelectItem value="all">{categoryFilterLabels.all}</SelectItem>
               {categories.map((c) => (
                 <SelectItem key={c} value={c}>
                   {categoryLabels[c]}

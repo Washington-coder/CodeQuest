@@ -16,11 +16,11 @@ import { QuestionCard, type QuestionCardHandle } from "./question-card";
 import { getRandomQuestion } from "@/lib/api";
 import type { Difficulty, Question } from "@/lib/types";
 
-const difficultyOptions: { id: Difficulty | "all"; label: string }[] = [
-  { id: "all", label: "Todas as dificuldades" },
-  { id: "easy", label: "Fácil" },
-  { id: "medium", label: "Médio" },
-  { id: "hard", label: "Difícil" },
+const difficultyOptions: { value: Difficulty | "all"; label: string }[] = [
+  { value: "all", label: "Todas as dificuldades" },
+  { value: "easy", label: "Fácil" },
+  { value: "medium", label: "Médio" },
+  { value: "hard", label: "Difícil" },
 ];
 
 export function FreeRandomPanel() {
@@ -68,6 +68,7 @@ export function FreeRandomPanel() {
           <h2 className="text-lg font-semibold">Baseado nas suas preferências</h2>
         </div>
         <Select
+          items={difficultyOptions}
           value={difficulty}
           onValueChange={(v) => handleDifficultyChange(v as Difficulty | "all")}
         >
@@ -76,7 +77,7 @@ export function FreeRandomPanel() {
           </SelectTrigger>
           <SelectContent>
             {difficultyOptions.map((opt) => (
-              <SelectItem key={opt.id} value={opt.id}>
+              <SelectItem key={opt.value} value={opt.value}>
                 {opt.label}
               </SelectItem>
             ))}
