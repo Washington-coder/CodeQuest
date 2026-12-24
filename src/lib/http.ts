@@ -3,7 +3,7 @@
 // Ex.: NEXT_PUBLIC_API_URL=http://localhost:3333
 
 import axios from "axios";
-import { clearToken, getToken } from "./auth-token";
+import { getToken, logout } from "./auth-token";
 
 declare module "axios" {
   export interface AxiosRequestConfig {
@@ -31,8 +31,7 @@ apiClient.interceptors.response.use(undefined, (error: unknown) => {
     axios.isAxiosError(error) &&
     error.config?.redirectOnUnauthorized !== false
   ) {
-    clearToken();
-    window.location.assign("/login");
+    logout();
   }
   return Promise.reject(error);
 });

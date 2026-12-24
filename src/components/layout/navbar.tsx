@@ -12,6 +12,7 @@ import {
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -22,6 +23,7 @@ import { Badge } from "@/components/ui/badge";
 import { BackButton } from "./back-button";
 import { SidebarContent } from "./sidebar-content";
 import { navItems } from "./nav-items";
+import { logout } from "@/lib/auth-token";
 import { currentUser } from "@/lib/mock-data";
 
 const titleByPath: Record<string, string> = {
@@ -98,17 +100,22 @@ export function Navbar() {
             </span>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56">
-            <DropdownMenuLabel>
-              <p className="text-sm font-medium">{currentUser.name}</p>
-              <p className="text-xs font-normal text-muted-foreground">
-                {currentUser.email}
-              </p>
-            </DropdownMenuLabel>
+            {/* O Label só funciona dentro de um Group: fora dele, abrir o menu derruba a página */}
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>
+                <p className="text-sm font-medium">{currentUser.name}</p>
+                <p className="text-xs font-normal text-muted-foreground">
+                  {currentUser.email}
+                </p>
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem>Meu perfil</DropdownMenuItem>
+              <DropdownMenuItem>Preferências</DropdownMenuItem>
+            </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            <DropdownMenuItem>Meu perfil</DropdownMenuItem>
-            <DropdownMenuItem>Preferências</DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem variant="destructive">Sair</DropdownMenuItem>
+            <DropdownMenuItem variant="destructive" onClick={logout}>
+              Sair
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>

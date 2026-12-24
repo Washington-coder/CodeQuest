@@ -5,6 +5,7 @@ import { motion } from "motion/react";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { GuestActions } from "./guest-actions";
 
 const codeLines = [
   "const skills = ['TypeScript', 'React', 'SQL']",
@@ -36,17 +37,19 @@ export function LandingHero() {
           interface rápida e feita para devs.
         </p>
         <div className="mt-8 flex flex-wrap items-center gap-3">
-          <Button size="lg" render={<Link href="/register" />} className="rounded-full px-6">
-            Começar agora <ArrowRight className="h-4 w-4" />
-          </Button>
-          <Button
-            size="lg"
-            variant="outline"
-            render={<Link href="/login" />}
-            className="rounded-full px-6"
-          >
-            Já tenho conta
-          </Button>
+          <GuestActions sessionLabel="Continuar praticando" size="lg" className="px-6">
+            <Button size="lg" render={<Link href="/register" />} className="rounded-full px-6">
+              Começar agora <ArrowRight className="h-4 w-4" />
+            </Button>
+            <Button
+              size="lg"
+              variant="outline"
+              render={<Link href="/login" />}
+              className="rounded-full px-6"
+            >
+              Já tenho conta
+            </Button>
+          </GuestActions>
         </div>
         <div className="mt-8 flex flex-wrap gap-5 text-sm text-muted-foreground">
           {["Gratuito para começar", "Modo livre e quizzes", "+8 linguagens"].map(

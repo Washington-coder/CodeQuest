@@ -16,7 +16,24 @@ export function getToken(): string | null {
   return localStorage.getItem(TOKEN_KEY);
 }
 
-export function clearToken() {
-  if (typeof window === "undefined") return;
+/** Há um token dentro da validade. Serve só para escolher a tela: quem valida é a API. */
+export function hasActiveSession(): boolean {
+  const token = getToken();
+  if (!token) return false;
+  try {
+    const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const { exp } = JSON.parse(atob(payload)) as { exp?: number };
+    return exp === undefined || exp * 1000 > Date.now();
+  } catch {
+    return false;
+  }
+}
+
+/** Encerra a sessão neste navegador. A API não invalida tokens já emitidos. */
+export function logout() {
   localStorage.removeItem(TOKEN_KEY);
+  // Recarrega a página de propósito: o Next mantém telas anteriores escondidas na
+  // memória, com os dados de quem estava logado.
+  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+  window.location.assign("/login");
 }

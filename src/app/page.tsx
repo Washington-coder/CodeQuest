@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { ArrowRight, Braces, Flame, LineChart, Sparkles, Terminal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { GuestActions } from "@/components/marketing/guest-actions";
 import { LandingHero } from "@/components/marketing/landing-hero";
 import { GoogleCallbackHandler } from "@/components/auth/google-callback-handler";
 
@@ -50,12 +51,14 @@ export default function LandingPage() {
           </span>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="ghost" render={<Link href="/login" />}>
-            Entrar
-          </Button>
-          <Button render={<Link href="/register" />} className="rounded-full">
-            Criar conta <ArrowRight className="h-4 w-4" />
-          </Button>
+          <GuestActions sessionLabel="Praticar">
+            <Button variant="ghost" render={<Link href="/login" />}>
+              Entrar
+            </Button>
+            <Button render={<Link href="/register" />} className="rounded-full">
+              Criar conta <ArrowRight className="h-4 w-4" />
+            </Button>
+          </GuestActions>
         </div>
       </header>
 

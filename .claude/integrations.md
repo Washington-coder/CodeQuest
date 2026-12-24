@@ -17,16 +17,17 @@ O frontend não tem banco de dados. A persistência local se resume a duas chave
 
 ## Arquivos da camada de dados
 
-| Arquivo                        | Papel                                                                                                                                            |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `src/lib/api.ts`               | funções que a UI chama; ponto único para trocar mock por API                                                                                     |
-| `src/lib/http.ts`              | `apiClient` (axios): timeout de 10 s, header `Authorization`, 401 volta ao login (exceto com `redirectOnUnauthorized: false`); `getErrorMessage` |
-| `src/lib/auth-token.ts`        | `saveToken`, `getToken`, `clearToken`                                                                                                            |
-| `src/lib/schemas.ts`           | schemas Zod                                                                                                                                      |
-| `src/lib/types.ts`             | tipos de domínio                                                                                                                                 |
-| `src/lib/mock-data.ts`         | dados simulados e opções do onboarding                                                                                                           |
-| `src/lib/daily-performance.ts` | acertos e erros dos últimos 7 dias, calculados no navegador                                                                                      |
-| `src/lib/categories.ts`        | nome exibido e chave de comparação de cada linguagem                                                                                             |
+| Arquivo                         | Papel                                                                                                                                            |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `src/lib/api.ts`                | funções que a UI chama; ponto único para trocar mock por API                                                                                     |
+| `src/lib/http.ts`               | `apiClient` (axios): timeout de 10 s, header `Authorization`, 401 volta ao login (exceto com `redirectOnUnauthorized: false`); `getErrorMessage` |
+| `src/lib/auth-token.ts`         | `saveToken`, `getToken`, `hasActiveSession`, `logout`                                                                                            |
+| `src/lib/use-active-session.ts` | hook `useActiveSession`; reage a login e saída em outras abas                                                                                    |
+| `src/lib/schemas.ts`            | schemas Zod                                                                                                                                      |
+| `src/lib/types.ts`              | tipos de domínio                                                                                                                                 |
+| `src/lib/mock-data.ts`          | dados simulados e opções do onboarding                                                                                                           |
+| `src/lib/daily-performance.ts`  | acertos e erros dos últimos 7 dias, calculados no navegador                                                                                      |
+| `src/lib/categories.ts`         | nome exibido e chave de comparação de cada linguagem                                                                                             |
 
 ## Funções de `src/lib/api.ts`
 
@@ -67,6 +68,14 @@ A API marca como vista toda pergunta que entrega e só chama a LLM quando não h
 - `HistoryView` busca as respostas no cliente, porque o token fica no `localStorage`, e busca de novo a cada visita à tela. Enquanto a busca não termina, mostra a última lista carregada (`getLastPracticeAnswers`, em memória, apagada no login e a cada resposta gravada).
 - O gráfico cobre os últimos 7 dias no fuso do navegador. A taxa de acerto geral usa todo o histórico.
 - A API guarda a linguagem como a LLM escreveu (`javascript`, `JavaScript`). Compare com `getCategoryKey` e exiba com `getCategoryLabel`.
+
+## Sessão
+
+- Sessão ativa é um token presente e dentro da validade, lida do próprio JWT (`hasActiveSession`). Isso só escolhe a tela: quem valida o token é a API.
+- `RequireSession` envolve o layout `(app)`: sem sessão, vai para `/login`. `RequireGuest` envolve o layout `(auth)`: com sessão, vai para `/practice`. Os dois ficam em `src/components/auth/session-guards.tsx`.
+- Na página inicial, `GuestActions` troca "Entrar" e "Criar conta" por um atalho para a prática.
+- Todo fim de sessão ("Sair", 401 ou token vencido) passa por `logout`, que recarrega a página. Não troque por `router.push`: o Next mantém telas anteriores escondidas na memória, com os dados de quem saiu.
+- Sair em uma aba encerra a sessão nas outras. A API não invalida tokens já emitidos.
 
 ## Login com Google
 
@@ -247,11 +256,10 @@ A API responde `{ message: string }` na maioria dos casos. As telas traduzem os 
 ## Pendências para integrar com a API
 
 1. **Rever a autenticação em Server Components.** `/report`, `/users`, `/quizzes/[id]`, a seção de quizzes em `/history` e a lista de quizzes em `/practice` buscam dados no servidor, onde `getToken()` retorna `null`. Será preciso usar cookie ou mover a busca para o cliente.
-2. **Proteger as rotas por token.** `OnboardingGuard` verifica só a flag do onboarding. Sem login, as telas com mock abrem; a prática só vai ao login depois do 401 da API.
-3. **Ler as preferências da API.** A flag do onboarding é do navegador, não do usuário. Em um navegador novo, quem já tem preferências refaz o onboarding, porque a API não tem rota de leitura.
-4. **Implementar o "Sair".** O item da `Navbar` não tem ação, e a `Navbar` mostra o usuário do mock.
-5. **Renovar o token.** Ele expira em 7 dias por padrão e não há refresh: o usuário precisa entrar de novo.
-6. **Tratar erros na criação de quiz.** `QuizForm` não tem `catch`.
-7. **Persistir quizzes.** `createQuiz` não grava o resultado, então o redirecionamento para `/quizzes/<id>` termina em 404.
-8. **Ligar o relatório à API.** `/report` ainda usa `getAnsweredHistory` (mock); as respostas reais já vêm de `getPracticeAnswers`.
-9. **Gravar respostas do modo quiz.** Depende de os quizzes existirem na API.
+2. **Ler as preferências da API.** A flag do onboarding é do navegador, não do usuário. Em um navegador novo, quem já tem preferências refaz o onboarding, porque a API não tem rota de leitura.
+3. **Mostrar o usuário real na `Navbar`.** Nome, e-mail, nível e ofensiva vêm do mock, e a API não tem `GET /users/me`. "Meu perfil" e "Preferências" não têm ação.
+4. **Renovar o token.** Ele expira em 7 dias por padrão e não há refresh: o usuário precisa entrar de novo.
+5. **Tratar erros na criação de quiz.** `QuizForm` não tem `catch`.
+6. **Persistir quizzes.** `createQuiz` não grava o resultado, então o redirecionamento para `/quizzes/<id>` termina em 404.
+7. **Ligar o relatório à API.** `/report` ainda usa `getAnsweredHistory` (mock); as respostas reais já vêm de `getPracticeAnswers`.
+8. **Gravar respostas do modo quiz.** Depende de os quizzes existirem na API.

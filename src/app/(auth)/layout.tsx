@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Terminal } from "lucide-react";
+import { RequireGuest } from "@/components/auth/session-guards";
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -12,7 +13,9 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           Code<span className="text-gradient">Quest</span>
         </span>
       </Link>
-      <div className="w-full max-w-md">{children}</div>
+      <div className="w-full max-w-md">
+        <RequireGuest>{children}</RequireGuest>
+      </div>
     </div>
   );
 }
