@@ -62,7 +62,8 @@ export function QuizRunner({
           disabled={isFirst}
         >
           <ChevronLeft className="h-4 w-4" />
-          Pergunta anterior
+          <span className="sm:hidden">Anterior</span>
+          <span className="hidden sm:inline">Pergunta anterior</span>
         </Button>
         <Button
           className="rounded-full"
@@ -70,7 +71,8 @@ export function QuizRunner({
           style={{ visibility: isLast ? "hidden" : "visible" }}
           disabled={isLast}
         >
-          Próxima pergunta
+          <span className="sm:hidden">Próxima</span>
+          <span className="hidden sm:inline">Próxima pergunta</span>
           <ChevronRight className="h-4 w-4" />
         </Button>
       </div>
