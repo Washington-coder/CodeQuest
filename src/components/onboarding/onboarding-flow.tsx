@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { frameworkOptions, focusOptions, languageOptions } from "@/lib/mock-data";
 import { hasCompletedOnboarding, savePreferences } from "@/lib/api";
+import { getErrorMessage } from "@/lib/http";
 import type { OnboardingPreferences } from "@/lib/types";
 import { TagIcon } from "./tag-icon";
 import { LanguageFlag } from "./language-flag";
@@ -61,6 +62,7 @@ export function OnboardingFlow() {
     OnboardingPreferences["interfaceLanguage"] | null
   >(null);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (hasCompletedOnboarding()) router.replace("/practice");
@@ -86,13 +88,20 @@ export function OnboardingFlow() {
   async function handleFinish() {
     if (!interfaceLanguage) return;
     setSaving(true);
-    await savePreferences({
-      languages: selected.language,
-      frameworks: selected.framework,
-      focus: selected.focus as OnboardingPreferences["focus"],
-      interfaceLanguage,
-    });
-    router.push("/practice");
+    setError(null);
+    try {
+      await savePreferences({
+        languages: selected.language,
+        frameworks: selected.framework,
+        focus: selected.focus as OnboardingPreferences["focus"],
+        interfaceLanguage,
+      });
+      router.push("/practice");
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -237,6 +246,12 @@ export function OnboardingFlow() {
             )}
           </motion.div>
         </AnimatePresence>
+
+        {error && (
+          <p role="alert" className="mt-6 text-center text-sm text-destructive">
+            {error}
+          </p>
+        )}
 
         <div className="mt-8 flex items-center justify-between">
           {step > 0 ? (

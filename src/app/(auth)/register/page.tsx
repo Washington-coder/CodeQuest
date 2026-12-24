@@ -13,6 +13,7 @@ import { Separator } from "@/components/ui/separator";
 import { GoogleIcon } from "@/components/shared/google-icon";
 import { PasswordStrength, passwordIsValid } from "@/components/auth/password-strength";
 import { registerWithEmail, loginWithGoogle } from "@/lib/api";
+import { getErrorMessage } from "@/lib/http";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -22,6 +23,7 @@ export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState<"email" | "google" | null>(null);
   const [touched, setTouched] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const valid = passwordIsValid(password);
 
@@ -30,8 +32,20 @@ export default function RegisterPage() {
     setTouched(true);
     if (!valid) return;
     setLoading("email");
-    await registerWithEmail(name, email, password);
-    router.push("/onboarding");
+    setError(null);
+    try {
+      await registerWithEmail(name, email, password);
+      router.push("/onboarding");
+    } catch (err) {
+      setError(
+        getErrorMessage(err, {
+          400: "Confira os dados preenchidos e tente novamente.",
+          409: "Este e-mail já está cadastrado.",
+        }),
+      );
+    } finally {
+      setLoading(null);
+    }
   }
 
   async function handleGoogle() {
@@ -120,6 +134,11 @@ export default function RegisterPage() {
               </div>
               <PasswordStrength value={password} />
             </div>
+            {error && (
+              <p role="alert" className="text-sm text-destructive">
+                {error}
+              </p>
+            )}
             <Button type="submit" className="w-full rounded-full" disabled={loading !== null}>
               {loading === "email" ? (
                 <Loader2 className="h-4 w-4 animate-spin" />

@@ -1,11 +1,9 @@
 // Camada de acesso a dados do CodeQuest.
 //
-// Por enquanto tudo é resolvido com dados mockados (src/lib/mock-data.ts),
-// mas a assinatura das funções já representa os futuros endpoints da API
-// (ex.: POST /auth/login, GET /questions/random, POST /quizzes, GET /history).
-// Quando o backend/banco de dados forem definidos, basta trocar a
-// implementação de cada função por uma chamada `fetch`/SDK mantendo os
-// mesmos parâmetros e tipos de retorno — a UI não precisa mudar.
+// Autenticação, preferências e perguntas do modo livre usam a API (src/lib/http.ts).
+// Quizzes, histórico e usuários ainda são mockados (src/lib/mock-data.ts), porque
+// a API não tem esses endpoints. Quando existirem, basta trocar a implementação
+// de cada função mantendo os parâmetros e tipos de retorno.
 
 import {
   answeredHistory,
@@ -19,10 +17,13 @@ import {
 import type {
   Difficulty,
   OnboardingPreferences,
+  PracticeQuestion,
   Question,
   QuestionMode,
   Quiz,
 } from "./types";
+import { saveToken } from "./auth-token";
+import { apiClient, getErrorStatus } from "./http";
 import { onboardingPreferencesSchema } from "./schemas";
 
 const LATENCY_MS = 350;
@@ -33,18 +34,31 @@ function delay<T>(value: T, ms = LATENCY_MS): Promise<T> {
 
 // ---------- Autenticação (RF-01, RF-02, RF-03) ----------
 
-export async function loginWithEmail(_email: string, _password: string) {
-  // TODO: substituir por POST /auth/login
-  return delay({ user: currentUser, token: "mock-token" });
+interface LoginResponse {
+  token: string;
+  user: { id: string; name: string; email: string };
+}
+
+export async function loginWithEmail(email: string, password: string) {
+  const { data } = await apiClient.post<LoginResponse>("/auth/login", {
+    email,
+    password,
+  });
+  saveToken(data.token);
+  currentQuestions.clear(); // podem ser de outro usuário
+  return data;
 }
 
 export async function registerWithEmail(
-  _name: string,
-  _email: string,
-  _password: string,
+  name: string,
+  email: string,
+  password: string,
 ) {
-  // TODO: substituir por POST /auth/register
-  return delay({ user: currentUser, token: "mock-token" });
+  await apiClient.post("/users", { name, email, password });
+  // Conta nova ainda não tem preferências, mesmo que o navegador já tenha feito o onboarding
+  clearOnboarding();
+  // O cadastro não devolve token
+  return loginWithEmail(email, password);
 }
 
 export async function loginWithGoogle() {
@@ -77,23 +91,102 @@ export function hasCompletedOnboarding() {
   );
 }
 
+function clearOnboarding() {
+  localStorage.removeItem(ONBOARDING_KEY);
+}
+
 export async function savePreferences(preferences: OnboardingPreferences) {
   const parsed = onboardingPreferencesSchema.parse(preferences);
-  // TODO: substituir o mock abaixo por apiClient.put("/users/me/preferences", parsed)
+  const { data } = await apiClient.put<OnboardingPreferences>(
+    "/users/me/preferences",
+    parsed,
+  );
   localStorage.setItem(ONBOARDING_KEY, "1");
-  return delay({ success: true, preferences: parsed });
+  currentQuestions.clear(); // eram das preferências antigas
+  return data;
 }
 
 // ---------- Perguntas (RF-05, RF-06, RF-13) ----------
 
-export async function getRandomQuestion(filters?: {
+interface QuestionResponse {
+  id: string;
+  statement: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+  difficulty: Difficulty;
+  topic: string;
+  language: string;
+}
+
+/** O usuário não tem preferências salvas na API: precisa passar pelo onboarding. */
+export class PreferencesNotFoundError extends Error {
+  constructor() {
+    super("Preferências não encontradas");
+    this.name = "PreferencesNotFoundError";
+  }
+}
+
+// A API espera até 60 s pela LLM quando precisa gerar uma pergunta nova
+const QUESTION_TIMEOUT_MS = 70_000;
+
+function toPracticeQuestion(question: QuestionResponse): PracticeQuestion {
+  return {
+    id: question.id,
+    prompt: question.statement,
+    type: "multiple-choice",
+    category: question.language,
+    difficulty: question.difficulty,
+    options: question.options.map((label, index) => ({
+      id: String(index),
+      label,
+    })),
+    correctOptionId: String(question.correctIndex),
+    explanation: question.explanation,
+  };
+}
+
+async function fetchRandomQuestion(difficulty?: Difficulty) {
+  try {
+    const { data } = await apiClient.get<QuestionResponse>(
+      "/questions/random",
+      { params: { difficulty }, timeout: QUESTION_TIMEOUT_MS },
+    );
+    return toPracticeQuestion(data);
+  } catch (error) {
+    if (getErrorStatus(error) === 404) {
+      clearOnboarding();
+      throw new PreferencesNotFoundError();
+    }
+    throw error;
+  }
+}
+
+// Pergunta atual de cada filtro de dificuldade. A API marca como vista toda
+// pergunta que entrega, então ela fica guardada aqui até o usuário pedir a
+// próxima: trocar de tela, de aba ou de filtro não gera outra requisição.
+const currentQuestions = new Map<string, Promise<PracticeQuestion>>();
+
+/** A API entrega primeiro as perguntas salvas que o usuário não viu e só depois gera novas. */
+export function getRandomQuestion(filters?: {
   difficulty?: Difficulty;
-}): Promise<Question> {
-  const pool = filters?.difficulty
-    ? questions.filter((q) => q.difficulty === filters.difficulty)
-    : questions;
-  const pick = pool[Math.floor(Math.random() * pool.length)] ?? questions[0];
-  return delay(pick, 200);
+}): Promise<PracticeQuestion> {
+  const key = filters?.difficulty ?? "all";
+  const current = currentQuestions.get(key);
+  if (current) return current;
+
+  const request = fetchRandomQuestion(filters?.difficulty);
+  currentQuestions.set(key, request);
+  // Uma falha não pode ficar guardada: a próxima chamada precisa tentar de novo
+  request.catch(() => {
+    if (currentQuestions.get(key) === request) currentQuestions.delete(key);
+  });
+  return request;
+}
+
+/** Descarta a pergunta atual do filtro; o próximo getRandomQuestion busca outra. */
+export function discardCurrentQuestion(difficulty?: Difficulty) {
+  currentQuestions.delete(difficulty ?? "all");
 }
 
 export async function getQuestionsByIds(ids: string[]): Promise<Question[]> {

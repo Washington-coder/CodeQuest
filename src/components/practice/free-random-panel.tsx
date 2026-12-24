@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
-import { Shuffle } from "lucide-react";
+import { CircleAlert, RotateCcw, Shuffle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -13,10 +14,26 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { QuestionCard, type QuestionCardHandle } from "./question-card";
-import { getRandomQuestion } from "@/lib/api";
-import type { Difficulty, Question } from "@/lib/types";
+import {
+  discardCurrentQuestion,
+  getRandomQuestion,
+  PreferencesNotFoundError,
+} from "@/lib/api";
+import { getErrorMessage } from "@/lib/http";
+import type { Difficulty, PracticeQuestion } from "@/lib/types";
 
-const difficultyOptions: { value: Difficulty | "all"; label: string }[] = [
+type DifficultyFilter = Difficulty | "all";
+
+type LoadResult = { question: PracticeQuestion } | { error: string };
+
+const questionErrors = {
+  429: "Muitas perguntas geradas em pouco tempo. Aguarde um instante e tente novamente.",
+  502: "Não foi possível gerar uma pergunta nova. Tente novamente.",
+  503: "A geração de perguntas está indisponível no momento.",
+  504: "A geração da pergunta demorou demais. Tente novamente.",
+};
+
+const difficultyOptions: { value: DifficultyFilter; label: string }[] = [
   { value: "all", label: "Todas as dificuldades" },
   { value: "easy", label: "Fácil" },
   { value: "medium", label: "Médio" },
@@ -24,38 +41,40 @@ const difficultyOptions: { value: Difficulty | "all"; label: string }[] = [
 ];
 
 export function FreeRandomPanel() {
-  const [difficulty, setDifficulty] = useState<Difficulty | "all">("all");
-  const [question, setQuestion] = useState<Question | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  const [refreshKey, setRefreshKey] = useState(0);
+  const router = useRouter();
+  const [difficulty, setDifficulty] = useState<DifficultyFilter>("all");
+  const [results, setResults] = useState<Partial<Record<DifficultyFilter, LoadResult>>>({});
   const cardRef = useRef<QuestionCardHandle>(null);
 
+  const current = results[difficulty];
+  const question = current && "question" in current ? current.question : null;
+
+  const apiDifficulty = difficulty === "all" ? undefined : difficulty;
+
   useEffect(() => {
-    let cancelled = false;
-    getRandomQuestion(difficulty === "all" ? undefined : { difficulty }).then(
-      (next) => {
-        if (!cancelled) {
-          setQuestion(next);
-          setLoading(false);
+    if (current) return;
+    getRandomQuestion({ difficulty: apiDifficulty }).then(
+      (next) => setResults((prev) => ({ ...prev, [difficulty]: { question: next } })),
+      (error: unknown) => {
+        if (error instanceof PreferencesNotFoundError) {
+          router.replace("/onboarding");
+          return;
         }
+        const message = getErrorMessage(error, questionErrors);
+        setResults((prev) => ({ ...prev, [difficulty]: { error: message } }));
       }
     );
-    return () => {
-      cancelled = true;
-    };
-  }, [difficulty, refreshKey]);
+  }, [difficulty, apiDifficulty, current, router]);
 
-  function handleDifficultyChange(value: Difficulty | "all") {
-    setLoading(true);
-    setDifficulty(value);
+  function loadAnother() {
+    discardCurrentQuestion(apiDifficulty);
+    setResults((prev) => ({ ...prev, [difficulty]: undefined }));
   }
 
   function handleNext() {
     // Com resposta marcada e não confirmada, o primeiro clique só mostra a explicação
     if (cardRef.current?.confirmPending()) return;
-    setLoading(true);
-    setRefreshKey((k) => k + 1);
+    loadAnother();
   }
 
   return (
@@ -70,7 +89,7 @@ export function FreeRandomPanel() {
         <Select
           items={difficultyOptions}
           value={difficulty}
-          onValueChange={(v) => handleDifficultyChange(v as Difficulty | "all")}
+          onValueChange={(v) => setDifficulty(v as DifficultyFilter)}
         >
           <SelectTrigger className="w-full sm:w-56">
             <SelectValue placeholder="Dificuldade" />
@@ -85,7 +104,18 @@ export function FreeRandomPanel() {
         </Select>
       </div>
 
-      {loading || !question ? (
+      {current && "error" in current ? (
+        <div
+          role="alert"
+          className="flex flex-col items-center gap-4 rounded-2xl border border-destructive/40 bg-destructive/10 p-8 text-center"
+        >
+          <CircleAlert className="h-6 w-6 text-destructive" />
+          <p className="text-sm">{current.error}</p>
+          <Button variant="outline" onClick={loadAnother} className="rounded-full">
+            <RotateCcw className="h-4 w-4" /> Tentar novamente
+          </Button>
+        </div>
+      ) : !question ? (
         <div className="space-y-4 rounded-2xl border border-border/70 bg-card p-6 sm:p-8">
           <Skeleton className="h-5 w-32 rounded-full" />
           <Skeleton className="h-6 w-full" />
@@ -101,7 +131,7 @@ export function FreeRandomPanel() {
       )}
 
       <motion.div whileTap={{ scale: 0.97 }} className="flex justify-end">
-        <Button onClick={handleNext} disabled={loading} className="rounded-full">
+        <Button onClick={handleNext} disabled={!question} className="rounded-full">
           <Shuffle className="h-4 w-4" />
           Próxima pergunta
         </Button>

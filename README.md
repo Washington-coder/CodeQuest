@@ -6,7 +6,17 @@ Plataforma de prática de programação gamificada: responda perguntas no modo l
 
 ## Getting Started
 
-First, run the development server:
+Create a `.env` file:
+
+```bash
+NEXT_PUBLIC_API_URL=http://localhost:3333
+NEXT_PUBLIC_GOOGLE_CLIENT_ID=
+NEXT_PUBLIC_GOOGLE_REDIRECT_URI=http://localhost:3333/auth/google/callback
+```
+
+Start the CodeQuestAPI on port 3333. Login, onboarding and free mode questions depend on it.
+
+Then, run the development server:
 
 ```bash
 npm run dev

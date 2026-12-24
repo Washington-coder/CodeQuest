@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import type { Question } from "@/lib/types";
+import type { PracticeQuestion } from "@/lib/types";
 import { DifficultyBadge } from "./difficulty-badge";
 
 export interface QuestionCardHandle {
@@ -19,7 +19,7 @@ export function QuestionCard({
   question,
   ref,
 }: {
-  question: Question;
+  question: PracticeQuestion;
   ref?: Ref<QuestionCardHandle>;
 }) {
   const [selected, setSelected] = useState<string | null>(null);

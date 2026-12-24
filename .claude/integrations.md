@@ -6,7 +6,7 @@ Referência do frontend (Next.js 16 App Router, React 19, TypeScript, Zod 4, axi
 
 ## Estado atual
 
-**Só o login com Google passa pelo backend.** Todo o resto usa os mocks de `src/lib/mock-data.ts`. O cliente HTTP `apiClient` já existe em `src/lib/http.ts`, mas nenhum arquivo o importa.
+**Login (e-mail e Google), cadastro, preferências e perguntas do modo livre usam a API.** Quizzes, histórico, relatório e usuários ainda usam os mocks de `src/lib/mock-data.ts`, porque a API não tem esses endpoints.
 
 O frontend não tem banco de dados. A persistência local se resume a duas chaves do `localStorage`:
 
@@ -17,35 +17,44 @@ O frontend não tem banco de dados. A persistência local se resume a duas chave
 
 ## Arquivos da camada de dados
 
-| Arquivo                 | Papel                                                         |
-| ----------------------- | ------------------------------------------------------------- |
-| `src/lib/api.ts`        | funções que a UI chama; ponto único para trocar mock por API  |
-| `src/lib/http.ts`       | `apiClient` (axios): timeout de 10 s e header `Authorization` |
-| `src/lib/auth-token.ts` | `saveToken`, `getToken`, `clearToken`                         |
-| `src/lib/schemas.ts`    | schemas Zod                                                   |
-| `src/lib/types.ts`      | tipos de domínio                                              |
-| `src/lib/mock-data.ts`  | dados simulados e opções do onboarding                        |
+| Arquivo                 | Papel                                                                                               |
+| ----------------------- | --------------------------------------------------------------------------------------------------- |
+| `src/lib/api.ts`        | funções que a UI chama; ponto único para trocar mock por API                                        |
+| `src/lib/http.ts`       | `apiClient` (axios): timeout de 10 s, header `Authorization`, 401 volta ao login; `getErrorMessage` |
+| `src/lib/auth-token.ts` | `saveToken`, `getToken`, `clearToken`                                                               |
+| `src/lib/schemas.ts`    | schemas Zod                                                                                         |
+| `src/lib/types.ts`      | tipos de domínio                                                                                    |
+| `src/lib/mock-data.ts`  | dados simulados e opções do onboarding                                                              |
 
 ## Funções de `src/lib/api.ts`
 
-| Função                                     | Hoje                 | Endpoint na API             | Usada em                                   |
-| ------------------------------------------ | -------------------- | --------------------------- | ------------------------------------------ |
-| `loginWithEmail(email, password)`          | mock                 | `POST /auth/login`          | `/login`                                   |
-| `registerWithEmail(name, email, password)` | mock                 | `POST /users`               | `/register`                                |
-| `loginWithGoogle()`                        | **real**             | `GET /auth/google/callback` | `/login`, `/register`                      |
-| `hasCompletedOnboarding()`                 | `localStorage`       | não existe                  | login, callback, `OnboardingGuard` e fluxo |
-| `savePreferences(preferences)`             | mock, `localStorage` | `PUT /users/me/preferences` | `OnboardingFlow`                           |
-| `getRandomQuestion({ difficulty? })`       | mock                 | `GET /questions/random`     | `FreeRandomPanel`                          |
-| `getQuestionsByIds(ids)`                   | mock                 | não existe                  | `/quizzes/[id]`                            |
-| `createQuiz(input)`                        | mock                 | não existe                  | `QuizForm`                                 |
-| `listQuizzes()`                            | mock                 | não existe                  | `/practice`, `/quizzes/[id]`               |
-| `getDailyPerformance()`                    | mock                 | não existe                  | `/history`                                 |
-| `getAnsweredHistory()`                     | mock                 | não existe                  | `/history`, `/report`                      |
-| `getQuizHistoryEntries()`                  | mock                 | não existe                  | `/history`, `/report`                      |
-| `getTeamMembers()`                         | mock                 | não existe                  | `/users`                                   |
-| `getCurrentUser()`                         | mock                 | não existe                  | ninguém; a `Navbar` importa o mock direto  |
+| Função                                     | Hoje                                           | Endpoint na API                   | Usada em                                   |
+| ------------------------------------------ | ---------------------------------------------- | --------------------------------- | ------------------------------------------ |
+| `loginWithEmail(email, password)`          | **real**; salva o token                        | `POST /auth/login`                | `/login`                                   |
+| `registerWithEmail(name, email, password)` | **real**; cadastra e faz login                 | `POST /users`, `POST /auth/login` | `/register`                                |
+| `loginWithGoogle()`                        | **real**                                       | `GET /auth/google/callback`       | `/login`, `/register`                      |
+| `hasCompletedOnboarding()`                 | `localStorage`                                 | não existe                        | login, callback, `OnboardingGuard` e fluxo |
+| `savePreferences(preferences)`             | **real**; marca o onboarding no `localStorage` | `PUT /users/me/preferences`       | `OnboardingFlow`                           |
+| `getRandomQuestion({ difficulty? })`       | **real**                                       | `GET /questions/random`           | `FreeRandomPanel`                          |
+| `discardCurrentQuestion(difficulty?)`      | memória                                        | nenhum                            | `FreeRandomPanel`                          |
+| `getQuestionsByIds(ids)`                   | mock                                           | não existe                        | `/quizzes/[id]`                            |
+| `createQuiz(input)`                        | mock                                           | não existe                        | `QuizForm`                                 |
+| `listQuizzes()`                            | mock                                           | não existe                        | `/practice`, `/quizzes/[id]`               |
+| `getDailyPerformance()`                    | mock                                           | não existe                        | `/history`                                 |
+| `getAnsweredHistory()`                     | mock                                           | não existe                        | `/history`, `/report`                      |
+| `getQuizHistoryEntries()`                  | mock                                           | não existe                        | `/history`, `/report`                      |
+| `getTeamMembers()`                         | mock                                           | não existe                        | `/users`                                   |
+| `getCurrentUser()`                         | mock                                           | não existe                        | ninguém; a `Navbar` importa o mock direto  |
 
-O comentário em `registerWithEmail` cita `POST /auth/register`, mas a rota real é `POST /users`.
+## Perguntas do modo livre
+
+A API marca como vista toda pergunta que entrega e só chama a LLM quando não há mais perguntas salvas que o usuário não viu. Por isso o frontend não pode pedir uma pergunta à toa:
+
+- `getRandomQuestion` guarda em memória a pergunta atual de cada filtro de dificuldade. Trocar de tela, de aba ou de filtro devolve a mesma, sem requisição.
+- A próxima requisição só acontece depois de `discardCurrentQuestion`, chamada por "Próxima pergunta". Falhas não ficam guardadas.
+- Login e mudança de preferências limpam as perguntas guardadas. Recarregar a página também.
+- O `PageTransition` remonta a tela a cada navegação, então esse estado não pode ficar no componente.
+- 404 significa usuário sem preferências: a flag do onboarding é apagada e a tela vai para `/onboarding`.
 
 ## Login com Google
 
@@ -56,11 +65,11 @@ O comentário em `registerWithEmail` cita `POST /auth/register`, mas a rota real
 
 ## Variáveis de ambiente
 
-| Variável                          | Obrigatória   | Observação                                             |
-| --------------------------------- | ------------- | ------------------------------------------------------ |
-| `NEXT_PUBLIC_GOOGLE_CLIENT_ID`    | para o Google | mesmo client da API                                    |
-| `NEXT_PUBLIC_GOOGLE_REDIRECT_URI` | para o Google | idêntica à `GOOGLE_REDIRECT_URI` da API                |
-| `NEXT_PUBLIC_API_URL`             | ao usar a API | **não está no `.env`**; local: `http://localhost:3333` |
+| Variável                          | Obrigatória   | Observação                              |
+| --------------------------------- | ------------- | --------------------------------------- |
+| `NEXT_PUBLIC_GOOGLE_CLIENT_ID`    | para o Google | mesmo client da API                     |
+| `NEXT_PUBLIC_GOOGLE_REDIRECT_URI` | para o Google | idêntica à `GOOGLE_REDIRECT_URI` da API |
+| `NEXT_PUBLIC_API_URL`             | Sim           | local: `http://localhost:3333`          |
 
 Sem `NEXT_PUBLIC_API_URL`, o `apiClient` usa `/api`, que não existe neste projeto. Variáveis `NEXT_PUBLIC_*` ficam visíveis no navegador: nunca coloque segredos nelas.
 
@@ -174,21 +183,21 @@ A regra de senha (BR-01) está em `src/components/auth/password-strength.tsx` e 
 
 ### Questão
 
-A API devolve um formato diferente de `Question`. É preciso um adaptador em `getRandomQuestion`:
+A API devolve um formato diferente. `toPracticeQuestion`, em `src/lib/api.ts`, converte para `PracticeQuestion`:
 
-| API (`GET /questions/random`)    | Frontend (`Question`)       | Conversão                                   |
-| -------------------------------- | --------------------------- | ------------------------------------------- |
-| `id`                             | `id`                        | igual                                       |
-| `statement`                      | `prompt`                    | renomear                                    |
-| `options: string[]` (4 itens)    | `options: QuestionOption[]` | gerar um `id` por posição                   |
-| `correctIndex: number`           | `correctOptionId: string`   | usar o `id` da opção nessa posição          |
-| `explanation`                    | `explanation`               | igual                                       |
-| `difficulty`                     | `difficulty`                | igual                                       |
-| `language: string` (ex.: `Java`) | `category` (união fechada)  | **sem equivalência direta**; requer decisão |
-| `topic: string`                  | não existe                  | adicionar ao tipo ou descartar              |
-| não existe                       | `type`                      | sempre `"multiple-choice"`                  |
+| API (`GET /questions/random`)    | Frontend (`PracticeQuestion`) | Conversão                          |
+| -------------------------------- | ----------------------------- | ---------------------------------- |
+| `id`                             | `id`                          | igual                              |
+| `statement`                      | `prompt`                      | renomear                           |
+| `options: string[]` (4 itens)    | `options: QuestionOption[]`   | `id` é a posição (`"0"` a `"3"`)   |
+| `correctIndex: number`           | `correctOptionId: string`     | usar o `id` da opção nessa posição |
+| `explanation`                    | `explanation`                 | igual                              |
+| `difficulty`                     | `difficulty`                  | igual                              |
+| `language: string` (ex.: `Java`) | `category: string`            | renomear                           |
+| `topic: string`                  | não existe                    | descartado                         |
+| não existe                       | `type`                        | sempre `"multiple-choice"`         |
 
-O onboarding oferece Java, Go, Rust, C# e PHP, que não existem em `QuestionCategory`. Uma saída é trocar `category` por um `string` com a linguagem recebida.
+`PracticeQuestion` é `Question` com `category: string`. O onboarding oferece Java, Go, Rust, C# e PHP, que não existem em `QuestionCategory`; o histórico terá de lidar com isso quando passar a usar a API.
 
 ### Usuário
 
@@ -200,11 +209,11 @@ O formato é o mesmo, mas a API exige ao menos 1 item em `languages`, `framework
 
 ### Cadastro
 
-`POST /users` não devolve token, enquanto o mock devolve. Depois do cadastro é preciso chamar `POST /auth/login` para obter o JWT exigido no onboarding.
+`POST /users` não devolve token. Por isso `registerWithEmail` chama `POST /auth/login` em seguida.
 
 ### Erros
 
-A API responde `{ message: string }` na maioria dos casos. Status a tratar:
+A API responde `{ message: string }` na maioria dos casos. As telas traduzem os status com `getErrorMessage`:
 
 | Status       | Situação                                                               |
 | ------------ | ---------------------------------------------------------------------- |
@@ -216,12 +225,11 @@ A API responde `{ message: string }` na maioria dos casos. Status a tratar:
 
 ## Pendências para integrar com a API
 
-1. **Definir `NEXT_PUBLIC_API_URL`** no ambiente.
-2. **Salvar o token no login por e-mail.** `/login` ignora o retorno de `loginWithEmail`; só o fluxo do Google chama `saveToken`.
-3. **Tratar erros nas telas.** Login, cadastro, onboarding, modo livre e criação de quiz não têm `catch`. Se a chamada falhar, a tela fica carregando para sempre.
-4. **Revisar o timeout.** O `apiClient` desiste em 10 s, mas a geração de questão pode levar até 60 s na API.
-5. **Rever a autenticação em Server Components.** `/history`, `/report`, `/users`, `/quizzes/[id]` e a lista de quizzes em `/practice` buscam dados no servidor, onde `getToken()` retorna `null`. Será preciso usar cookie ou mover a busca para o cliente.
-6. **Proteger as rotas por token.** `OnboardingGuard` verifica só a flag do onboarding, não se há login. A flag é do navegador, não do usuário.
-7. **Tratar a expiração do token.** Não há interceptor de resposta para 401, e o item "Sair" da `Navbar` não tem ação.
-8. **Persistir quizzes.** `createQuiz` não grava o resultado, então o redirecionamento para `/quizzes/<id>` termina em 404.
-9. **Persistir respostas.** `QuestionCard` guarda a resposta só em estado local, e a API ainda não tem tabela nem rota para isso.
+1. **Rever a autenticação em Server Components.** `/history`, `/report`, `/users`, `/quizzes/[id]` e a lista de quizzes em `/practice` buscam dados no servidor, onde `getToken()` retorna `null`. Será preciso usar cookie ou mover a busca para o cliente.
+2. **Proteger as rotas por token.** `OnboardingGuard` verifica só a flag do onboarding. Sem login, as telas com mock abrem; a prática só vai ao login depois do 401 da API.
+3. **Ler as preferências da API.** A flag do onboarding é do navegador, não do usuário. Em um navegador novo, quem já tem preferências refaz o onboarding, porque a API não tem rota de leitura.
+4. **Implementar o "Sair".** O item da `Navbar` não tem ação, e a `Navbar` mostra o usuário do mock.
+5. **Renovar o token.** Ele expira em 15 min por padrão e não há refresh: o usuário precisa entrar de novo.
+6. **Tratar erros na criação de quiz.** `QuizForm` não tem `catch`.
+7. **Persistir quizzes.** `createQuiz` não grava o resultado, então o redirecionamento para `/quizzes/<id>` termina em 404.
+8. **Persistir respostas.** `QuestionCard` guarda a resposta só em estado local, e a API ainda não tem tabela nem rota para isso.

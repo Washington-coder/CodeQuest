@@ -46,6 +46,14 @@ export interface Question {
   explanation: string;
 }
 
+/**
+ * Pergunta exibida na prática. A API devolve a linguagem como texto livre
+ * (ex.: "Java"), que pode não existir em QuestionCategory.
+ */
+export type PracticeQuestion = Omit<Question, "category"> & {
+  category: string;
+};
+
 export interface Quiz {
   id: string;
   name: string;

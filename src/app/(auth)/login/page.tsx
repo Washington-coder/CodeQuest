@@ -12,6 +12,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Separator } from "@/components/ui/separator";
 import { GoogleIcon } from "@/components/shared/google-icon";
 import { hasCompletedOnboarding, loginWithEmail, loginWithGoogle } from "@/lib/api";
+import { getErrorMessage } from "@/lib/http";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -19,12 +20,20 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState<"email" | "google" | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setLoading("email");
-    await loginWithEmail(email, password);
-    router.push(hasCompletedOnboarding() ? "/practice" : "/onboarding");
+    setError(null);
+    try {
+      await loginWithEmail(email, password);
+      router.push(hasCompletedOnboarding() ? "/practice" : "/onboarding");
+    } catch (err) {
+      setError(getErrorMessage(err, { 401: "E-mail ou senha incorretos." }));
+    } finally {
+      setLoading(null);
+    }
   }
 
   async function handleGoogle() {
@@ -108,6 +117,11 @@ export default function LoginPage() {
                 </button>
               </div>
             </div>
+            {error && (
+              <p role="alert" className="text-sm text-destructive">
+                {error}
+              </p>
+            )}
             <Button type="submit" className="w-full rounded-full" disabled={loading !== null}>
               {loading === "email" ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
