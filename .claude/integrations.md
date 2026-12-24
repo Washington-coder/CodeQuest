@@ -208,7 +208,7 @@ A API responde `{ message: string }` na maioria dos casos. Status a tratar:
 
 | Status       | Situação                                                               |
 | ------------ | ---------------------------------------------------------------------- |
-| 400          | validação; o corpo pode vir `{}`, então não dependa de `message`       |
+| 400          | validação; `message` diz o campo e a regra, em inglês                  |
 | 401          | token ausente ou expirado (padrão de 15 min), ou credenciais inválidas |
 | 404          | em `/questions/random`: usuário sem preferências, enviar ao onboarding |
 | 409          | e-mail já cadastrado                                                   |
