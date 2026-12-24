@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { Shuffle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -12,7 +12,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { QuestionCard } from "./question-card";
+import { QuestionCard, type QuestionCardHandle } from "./question-card";
 import { getRandomQuestion } from "@/lib/api";
 import type { Difficulty, Question } from "@/lib/types";
 
@@ -29,6 +29,7 @@ export function FreeRandomPanel() {
   const [loading, setLoading] = useState(true);
 
   const [refreshKey, setRefreshKey] = useState(0);
+  const cardRef = useRef<QuestionCardHandle>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -51,6 +52,8 @@ export function FreeRandomPanel() {
   }
 
   function handleNext() {
+    // Com resposta marcada e não confirmada, o primeiro clique só mostra a explicação
+    if (cardRef.current?.confirmPending()) return;
     setLoading(true);
     setRefreshKey((k) => k + 1);
   }
@@ -93,7 +96,7 @@ export function FreeRandomPanel() {
           </div>
         </div>
       ) : (
-        <QuestionCard key={question.id} question={question} />
+        <QuestionCard key={question.id} ref={cardRef} question={question} />
       )}
 
       <motion.div whileTap={{ scale: 0.97 }} className="flex justify-end">

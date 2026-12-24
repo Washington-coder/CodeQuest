@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useImperativeHandle, useState, type Ref } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { CheckCircle2, RotateCcw, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -21,12 +21,33 @@ const difficultyClass: Record<Question["difficulty"], string> = {
   hard: "bg-destructive/15 text-destructive",
 };
 
-export function QuestionCard({ question }: { question: Question }) {
+export interface QuestionCardHandle {
+  /** Confirma a resposta marcada, se houver. Devolve false quando não há nada pendente. */
+  confirmPending: () => boolean;
+}
+
+export function QuestionCard({
+  question,
+  ref,
+}: {
+  question: Question;
+  ref?: Ref<QuestionCardHandle>;
+}) {
   const [selected, setSelected] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState(false);
   const [openAnswer, setOpenAnswer] = useState("");
 
   const isCorrect = selected === question.correctOptionId;
+  const hasAnswer =
+    question.type === "multiple-choice" ? selected !== null : openAnswer.trim() !== "";
+
+  useImperativeHandle(ref, () => ({
+    confirmPending() {
+      if (confirmed || !hasAnswer) return false;
+      setConfirmed(true);
+      return true;
+    },
+  }));
 
   function handleRetry() {
     setSelected(null);
@@ -140,7 +161,7 @@ export function QuestionCard({ question }: { question: Question }) {
         {!confirmed ? (
           <Button
             onClick={() => setConfirmed(true)}
-            disabled={question.type === "multiple-choice" ? !selected : !openAnswer.trim()}
+            disabled={!hasAnswer}
             className="rounded-full"
           >
             Confirmar resposta
