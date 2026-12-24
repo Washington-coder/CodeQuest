@@ -8,18 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import type { Question } from "@/lib/types";
-
-const difficultyLabel: Record<Question["difficulty"], string> = {
-  easy: "Fácil",
-  medium: "Médio",
-  hard: "Difícil",
-};
-
-const difficultyClass: Record<Question["difficulty"], string> = {
-  easy: "bg-accent/15 text-accent-foreground",
-  medium: "bg-warning/15 text-warning-foreground",
-  hard: "bg-destructive/15 text-destructive",
-};
+import { DifficultyBadge } from "./difficulty-badge";
 
 export interface QuestionCardHandle {
   /** Confirma a resposta marcada, se houver. Devolve false quando não há nada pendente. */
@@ -63,10 +52,8 @@ export function QuestionCard({
       className="rounded-2xl border border-border/70 bg-card p-6 sm:p-8"
     >
       <div className="mb-5 flex flex-wrap items-center gap-2">
-        <Badge className={cn("rounded-full border-none font-display text-[10px] uppercase tracking-wide", difficultyClass[question.difficulty])}>
-          {difficultyLabel[question.difficulty]}
-        </Badge>
-        <Badge variant="secondary" className="rounded-full font-display text-[10px] uppercase tracking-wide">
+        <DifficultyBadge difficulty={question.difficulty} />
+        <Badge variant="secondary" className="rounded-full border-border font-display text-[10px] uppercase tracking-wide">
           {question.category}
         </Badge>
         {question.type === "open-ended" && (

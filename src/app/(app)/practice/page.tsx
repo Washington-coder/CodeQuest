@@ -11,14 +11,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { DifficultyBadge } from "@/components/practice/difficulty-badge";
 import { FreeRandomPanel } from "@/components/practice/free-random-panel";
 import { listQuizzes } from "@/lib/api";
-
-const difficultyLabel: Record<string, string> = {
-  easy: "Fácil",
-  medium: "Médio",
-  hard: "Difícil",
-};
 
 export default function PracticePage() {
   return (
@@ -75,9 +70,7 @@ async function QuizGrid() {
         <Card key={quiz.id} className="glow-card border-border/70">
           <CardContent className="flex h-full flex-col gap-3 p-5">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge className="rounded-full border-none font-display text-[10px] uppercase tracking-wide">
-                {difficultyLabel[quiz.difficulty]}
-              </Badge>
+              <DifficultyBadge difficulty={quiz.difficulty} />
               {quiz.includeOpenEnded && (
                 <Badge variant="outline" className="rounded-full font-display text-[10px] uppercase tracking-wide">
                   Com dissertativas
