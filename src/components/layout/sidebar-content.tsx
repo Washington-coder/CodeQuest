@@ -30,7 +30,10 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
               key={item.href}
               href={item.href}
               onClick={onNavigate}
-              className="relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors"
+              className={cn(
+                "group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
+                !active && "hover:bg-primary/10"
+              )}
             >
               {active && (
                 <motion.span
@@ -44,15 +47,17 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                   "relative z-10 flex h-8 w-8 items-center justify-center rounded-lg transition-colors",
                   active
                     ? "bg-primary text-primary-foreground"
-                    : "bg-muted text-muted-foreground"
+                    : "bg-muted text-muted-foreground group-hover:bg-primary/20 group-hover:text-primary"
                 )}
               >
                 <Icon className="h-4 w-4" />
               </span>
               <span
                 className={cn(
-                  "relative z-10",
-                  active ? "text-foreground" : "text-muted-foreground"
+                  "relative z-10 transition-colors",
+                  active
+                    ? "text-foreground"
+                    : "text-muted-foreground group-hover:text-foreground"
                 )}
               >
                 {item.label}
