@@ -70,7 +70,7 @@ async function SummaryCards() {
       </Card>
       <Card className="glow-card border-border/70">
         <CardContent className="space-y-1 p-5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent/15 text-accent-foreground">
+          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent/15 text-accent">
             <TrendingUp className="h-4 w-4" />
           </span>
           <p className="mt-2 text-2xl font-semibold">{successRate}%</p>
@@ -79,7 +79,7 @@ async function SummaryCards() {
       </Card>
       <Card className="glow-card border-border/70">
         <CardContent className="space-y-1 p-5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-warning/15 text-warning-foreground">
+          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-warning/15 text-warning">
             <Trophy className="h-4 w-4" />
           </span>
           <p className="mt-2 text-2xl font-semibold">{quizEntries.length}</p>

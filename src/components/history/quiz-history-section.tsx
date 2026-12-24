@@ -45,7 +45,7 @@ export function QuizHistorySection({ entries }: { entries: QuizHistoryEntry[] })
                 </div>
                 <Progress value={entry.successRate} className="h-1.5" />
                 <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                  <span className="flex items-center gap-1 text-accent-foreground">
+                  <span className="flex items-center gap-1 text-accent">
                     <CheckCircle2 className="h-3.5 w-3.5" /> {entry.correctCount} corretas
                   </span>
                   <span className="flex items-center gap-1 text-destructive">
@@ -74,7 +74,7 @@ export function QuizHistorySection({ entries }: { entries: QuizHistoryEntry[] })
                   className="flex items-start gap-2.5 rounded-xl border border-border/70 p-3"
                 >
                   {answer.isCorrect ? (
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-accent-foreground" />
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
                   ) : (
                     <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
                   )}

@@ -151,7 +151,7 @@ export function AnsweredList({ answers }: { answers: AnsweredQuestion[] }) {
             className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm transition-colors hover:bg-muted/60 sm:px-5"
           >
             {answer.isCorrect ? (
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-accent-foreground" />
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-accent" />
             ) : (
               <XCircle className="h-4 w-4 shrink-0 text-destructive" />
             )}
@@ -189,7 +189,7 @@ export function AnsweredList({ answers }: { answers: AnsweredQuestion[] }) {
                         className={
                           "rounded-lg border px-3 py-2 text-sm " +
                           (isAnswer
-                            ? "border-accent bg-accent/15 text-accent-foreground"
+                            ? "border-accent bg-accent/15 text-accent"
                             : isSelected
                               ? "border-destructive bg-destructive/10 text-destructive"
                               : "border-border bg-background")

@@ -63,7 +63,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                 {item.label}
               </span>
               {item.badge && (
-                <span className="relative z-10 ml-auto rounded-full bg-accent/20 px-2 py-0.5 font-display text-[10px] uppercase tracking-wide text-accent-foreground">
+                <span className="relative z-10 ml-auto rounded-full bg-accent/20 px-2 py-0.5 font-display text-[10px] uppercase tracking-wide text-accent">
                   {item.badge}
                 </span>
               )}

@@ -82,7 +82,7 @@ async function UsersGrid() {
                   </div>
                   <div>
                     <p className="flex items-center justify-center gap-1 text-sm font-semibold">
-                      <Flame className="h-3.5 w-3.5 text-warning-foreground" /> {user.streakDays}
+                      <Flame className="h-3.5 w-3.5 text-warning" /> {user.streakDays}
                     </p>
                     <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Dias</p>
                   </div>
