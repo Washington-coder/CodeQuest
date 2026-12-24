@@ -216,13 +216,12 @@ A API responde `{ message: string }` na maioria dos casos. Status a tratar:
 
 ## Pendências para integrar com a API
 
-1. **Liberar `PUT` no CORS da API.** Hoje o navegador bloqueia `PUT /users/me/preferences` no preflight. A correção é no backend.
-2. **Definir `NEXT_PUBLIC_API_URL`** no ambiente.
-3. **Salvar o token no login por e-mail.** `/login` ignora o retorno de `loginWithEmail`; só o fluxo do Google chama `saveToken`.
-4. **Tratar erros nas telas.** Login, cadastro, onboarding, modo livre e criação de quiz não têm `catch`. Se a chamada falhar, a tela fica carregando para sempre.
-5. **Revisar o timeout.** O `apiClient` desiste em 10 s, mas a geração de questão pode levar até 60 s na API.
-6. **Rever a autenticação em Server Components.** `/history`, `/report`, `/users`, `/quizzes/[id]` e a lista de quizzes em `/practice` buscam dados no servidor, onde `getToken()` retorna `null`. Será preciso usar cookie ou mover a busca para o cliente.
-7. **Proteger as rotas por token.** `OnboardingGuard` verifica só a flag do onboarding, não se há login. A flag é do navegador, não do usuário.
-8. **Tratar a expiração do token.** Não há interceptor de resposta para 401, e o item "Sair" da `Navbar` não tem ação.
-9. **Persistir quizzes.** `createQuiz` não grava o resultado, então o redirecionamento para `/quizzes/<id>` termina em 404.
-10. **Persistir respostas.** `QuestionCard` guarda a resposta só em estado local, e a API ainda não tem tabela nem rota para isso.
+1. **Definir `NEXT_PUBLIC_API_URL`** no ambiente.
+2. **Salvar o token no login por e-mail.** `/login` ignora o retorno de `loginWithEmail`; só o fluxo do Google chama `saveToken`.
+3. **Tratar erros nas telas.** Login, cadastro, onboarding, modo livre e criação de quiz não têm `catch`. Se a chamada falhar, a tela fica carregando para sempre.
+4. **Revisar o timeout.** O `apiClient` desiste em 10 s, mas a geração de questão pode levar até 60 s na API.
+5. **Rever a autenticação em Server Components.** `/history`, `/report`, `/users`, `/quizzes/[id]` e a lista de quizzes em `/practice` buscam dados no servidor, onde `getToken()` retorna `null`. Será preciso usar cookie ou mover a busca para o cliente.
+6. **Proteger as rotas por token.** `OnboardingGuard` verifica só a flag do onboarding, não se há login. A flag é do navegador, não do usuário.
+7. **Tratar a expiração do token.** Não há interceptor de resposta para 401, e o item "Sair" da `Navbar` não tem ação.
+8. **Persistir quizzes.** `createQuiz` não grava o resultado, então o redirecionamento para `/quizzes/<id>` termina em 404.
+9. **Persistir respostas.** `QuestionCard` guarda a resposta só em estado local, e a API ainda não tem tabela nem rota para isso.
