@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { motion } from "motion/react";
-import { CircleAlert, RotateCcw, Shuffle } from "lucide-react";
+import { CircleAlert, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -13,7 +12,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { QuestionCard, type QuestionCardHandle } from "./question-card";
+import { QuestionCard } from "./question-card";
 import {
   discardCurrentQuestion,
   getRandomQuestion,
@@ -44,7 +43,6 @@ export function FreeRandomPanel() {
   const router = useRouter();
   const [difficulty, setDifficulty] = useState<DifficultyFilter>("all");
   const [results, setResults] = useState<Partial<Record<DifficultyFilter, LoadResult>>>({});
-  const cardRef = useRef<QuestionCardHandle>(null);
 
   const current = results[difficulty];
   const question = current && "question" in current ? current.question : null;
@@ -69,12 +67,6 @@ export function FreeRandomPanel() {
   function loadAnother() {
     discardCurrentQuestion(apiDifficulty);
     setResults((prev) => ({ ...prev, [difficulty]: undefined }));
-  }
-
-  function handleNext() {
-    // Com resposta marcada e não confirmada, o primeiro clique só mostra a explicação
-    if (cardRef.current?.confirmPending()) return;
-    loadAnother();
   }
 
   return (
@@ -125,17 +117,14 @@ export function FreeRandomPanel() {
               <Skeleton key={i} className="h-11 w-full rounded-xl" />
             ))}
           </div>
+          <div className="flex justify-end gap-3 pt-2">
+            <Skeleton className="h-8 w-28 rounded-full sm:w-44" />
+            <Skeleton className="h-8 w-28 rounded-full sm:w-44" />
+          </div>
         </div>
       ) : (
-        <QuestionCard key={question.id} ref={cardRef} question={question} />
+        <QuestionCard key={question.id} question={question} onNext={loadAnother} />
       )}
-
-      <motion.div whileTap={{ scale: 0.97 }} className="flex justify-end">
-        <Button onClick={handleNext} disabled={!question} className="rounded-full">
-          <Shuffle className="h-4 w-4" />
-          Próxima pergunta
-        </Button>
-      </motion.div>
     </div>
   );
 }

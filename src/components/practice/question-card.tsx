@@ -1,8 +1,8 @@
 "use client";
 
-import { useImperativeHandle, useState, type Ref } from "react";
+import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { CheckCircle2, RotateCcw, XCircle } from "lucide-react";
+import { CheckCircle2, ChevronLeft, ChevronRight, RotateCcw, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
@@ -10,17 +10,16 @@ import { cn } from "@/lib/utils";
 import type { PracticeQuestion } from "@/lib/types";
 import { DifficultyBadge } from "./difficulty-badge";
 
-export interface QuestionCardHandle {
-  /** Confirma a resposta marcada, se houver. Devolve false quando não há nada pendente. */
-  confirmPending: () => boolean;
-}
-
 export function QuestionCard({
   question,
-  ref,
+  onPrevious,
+  onNext,
 }: {
   question: PracticeQuestion;
-  ref?: Ref<QuestionCardHandle>;
+  /** Sem a função, o botão correspondente não aparece. */
+  onPrevious?: () => void;
+  /** Avança direto, sem confirmar a resposta marcada nem mostrar a correta. */
+  onNext?: () => void;
 }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState(false);
@@ -29,14 +28,6 @@ export function QuestionCard({
   const isCorrect = selected === question.correctOptionId;
   const hasAnswer =
     question.type === "multiple-choice" ? selected !== null : openAnswer.trim() !== "";
-
-  useImperativeHandle(ref, () => ({
-    confirmPending() {
-      if (confirmed || !hasAnswer) return false;
-      setConfirmed(true);
-      return true;
-    },
-  }));
 
   function handleRetry() {
     setSelected(null);
@@ -106,6 +97,40 @@ export function QuestionCard({
         </div>
       )}
 
+      <div className="mt-6 flex flex-wrap items-center justify-end gap-2 sm:gap-3">
+        {onPrevious && (
+          <Button variant="ghost" onClick={onPrevious} className="mr-auto rounded-full">
+            <ChevronLeft className="h-4 w-4" />
+            <span className="sr-only sm:not-sr-only">Pergunta anterior</span>
+          </Button>
+        )}
+        {!confirmed ? (
+          <Button
+            onClick={() => setConfirmed(true)}
+            disabled={!hasAnswer}
+            className="rounded-full"
+          >
+            <ResponsiveLabel short="Confirmar" full="Confirmar resposta" />
+          </Button>
+        ) : (
+          <Button variant="outline" onClick={handleRetry} className="rounded-full">
+            <RotateCcw className="h-4 w-4" />
+            <ResponsiveLabel short="Refazer" full="Tentar novamente" />
+          </Button>
+        )}
+        {/* O destaque passa para "Próxima" depois de confirmar: os dois nunca têm o mesmo estilo */}
+        {onNext && (
+          <Button
+            variant={confirmed ? "default" : "outline"}
+            onClick={onNext}
+            className="rounded-full"
+          >
+            <ResponsiveLabel short="Próxima" full="Próxima pergunta" />
+            <ChevronRight className="h-4 w-4" />
+          </Button>
+        )}
+      </div>
+
       <AnimatePresence mode="wait">
         {confirmed && (
           <motion.div
@@ -143,22 +168,16 @@ export function QuestionCard({
           </motion.div>
         )}
       </AnimatePresence>
-
-      <div className="mt-6 flex items-center gap-3">
-        {!confirmed ? (
-          <Button
-            onClick={() => setConfirmed(true)}
-            disabled={!hasAnswer}
-            className="rounded-full"
-          >
-            Confirmar resposta
-          </Button>
-        ) : (
-          <Button variant="outline" onClick={handleRetry} className="rounded-full">
-            <RotateCcw className="h-4 w-4" /> Tentar novamente
-          </Button>
-        )}
-      </div>
     </motion.div>
+  );
+}
+
+/** No celular, os textos completos não cabem lado a lado. */
+function ResponsiveLabel({ short, full }: { short: string; full: string }) {
+  return (
+    <>
+      <span className="sm:hidden">{short}</span>
+      <span className="hidden sm:inline">{full}</span>
+    </>
   );
 }
