@@ -76,9 +76,9 @@ export function Navbar() {
       <div className="ml-auto flex items-center gap-3">
         <Badge
           variant="secondary"
-          className="hidden items-center gap-1 rounded-full border-none bg-warning/15 text-warning-foreground sm:flex"
+          className="hidden items-center gap-1 rounded-full border-warning/40 bg-warning/20 text-warning sm:flex"
         >
-          <Flame className="h-3.5 w-3.5 text-warning-foreground" />
+          <Flame className="h-3.5 w-3.5 text-warning" />
           {currentUser.streakDays} dias
         </Badge>
 
