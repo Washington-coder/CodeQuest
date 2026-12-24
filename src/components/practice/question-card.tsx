@@ -79,7 +79,7 @@ export function QuestionCard({
                 disabled={confirmed}
                 onClick={() => setSelected(option.id)}
                 className={cn(
-                  "flex w-full items-center justify-between rounded-xl border px-4 py-3 text-left text-sm font-medium transition-all disabled:cursor-default",
+                  "flex w-full items-center justify-between rounded-xl border px-4 py-3 text-left text-sm font-medium transition-all",
                   !confirmed && isSelected && "border-primary bg-primary/10 text-primary",
                   !confirmed && !isSelected && "border-border bg-background hover:border-primary/40",
                   confirmed && isAnswerOption && "border-accent bg-accent/15 text-accent-foreground",
